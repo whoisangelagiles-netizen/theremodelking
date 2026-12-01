@@ -26,7 +26,8 @@ and it is not a hook question. It is a walk through the finished room, naming
 one upgrade at a time.
 
 ```
-1. The transformation, in one sentence.
+1. The Short's hook feature, in one sentence, on screen in the first 2 seconds
+   (see the SOP section above). Then the transformation.
    "This master bathroom went from dated to a total showpiece."
 2. Who it was for and why it looks the way it does, one or two sentences.
    "They love mountain climbing, so the whole bath was built around red rock colors."
@@ -38,6 +39,28 @@ one upgrade at a time.
 5. Nothing else. The end card carries the call to action, the VO does not.
 ```
 
+## Titles follow the publishing SOP, always
+
+Every title for Mike's videos, long or Short, comes from the
+`remodel-king-publish-package` skill (`.claude/skills/remodel-king-publish-package/SKILL.md`).
+Read it before naming anything. The parts that change how a Short is built:
+
+- **Two different hooks.** The long video's hook leads its title, its intro VO
+  and its thumbnail. The Short gets a DIFFERENT hook, a specific feature, ideally
+  personal or handmade. Never reuse the long video's hook on the Short.
+- **The Short opens on its hook feature in the first 2 seconds.** Line 1 of the
+  VO names it and scene 1 shows it. A before beat, if any, comes after.
+- **Title shapes.** Long: `[Hook] | [Room] Remodel Before & After | The [House Name]`.
+  Short: `[Hook] | [Room] Before & After | The [House Name]`. House name last,
+  100 characters max, hook inside the first 50. Count with code. File name is the
+  title with every `|` swapped for `-`, plus `.mp4`.
+- **Guide fields.** `video_title` is the LONG video's exact SOP title: it goes on
+  the end card pill, and Mike's spoken tap line says its hook part. The Short's
+  own SOP title goes in `youtube_title` and leads `seo_titles`.
+- Shorts with over 100,000 views keep their titles. Never retitle them.
+- Descriptions, chapters, tags, playlists and the end screen come from the SOP
+  skill's package, not from the build's draft `publish.md`.
+
 ## How the read sounds
 
 Warm, unhurried, a contractor showing a friend around. The features do the
@@ -45,7 +68,9 @@ work, so the delivery does not have to push.
 
 - **Plain prose.** No ALL CAPS emphasis markers, no stacked exclamation points,
   no rhetorical questions. The old spec asked for those. Mike does not want them.
-- 145 to 175 words, which lands at 50 to 60 seconds.
+- 115 to 130 words of body. The build adds the spoken tap line and an 11.7
+  second end card after it, and the whole Short has to land at 50 to 60 seconds.
+  135 words came out at 62.
 - First person for the work, "we tore out", "we turned". Third person for the
   homeowner, "they love", "she found".
 - Every fact from the transcript. Never invent a material, a brand, or a number.
@@ -92,8 +117,10 @@ template.
 
 Captions are the spoken words, four to six at a time, white Montserrat ExtraBold
 on a solid green plate sitting on a fixed baseline in the lower third. The end
-card is a stack of tilted stickers over live footage, "Follow / for more /
-before / and afters", with the handle in a pill underneath. `scripts/build_short.py`
+card is the approved "Tap the full episode" card for the last 11.7 seconds,
+pointing at the linked long video by its exact title, and the read ends on the
+matching spoken tap line. See
+`.claude/skills/shorts-production-guide/end-card-and-thumbnail.md`. `scripts/build_short.py`
 draws all of it. Do not describe caption styling in the edit map.
 
 ## Then what

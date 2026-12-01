@@ -18,9 +18,9 @@ descriptions, or hashtags unless you ask. Ends with a one line offer of an A/B
 alternate, same cut, entirely reworded narration.
 
 The format is a **reveal tour**: the transformation in one sentence, who it was
-for, the turn, then six to ten named features one per line. Plain prose, 145 to
-175 words, 50 to 60 seconds. The end card carries the call to action, not the
-narration.
+for, the turn, then six to ten named features one per line. Plain prose, 115 to
+130 words of body, which with the 11.7 second tap end card lands at 50 to 60
+seconds. The end card carries the call to action.
 
 Lives in `.claude/skills/remodel-king-shorts/SKILL.md`.
 
@@ -41,6 +41,15 @@ carries project context, general production notes, and a per video publishing
 checklist.
 
 Lives in `.claude/skills/shorts-production-guide/SKILL.md`.
+
+### Publishing SOP, every title
+
+`remodel-king-publish-package` builds the YouTube package for a finished long
+video and its Short: titles, file names, descriptions, chapters, tags,
+playlists and the end screen. Every title for Mike's videos comes from it. The
+long video and the Short each get their own hook, and the Short opens on its
+hook feature in the first 2 seconds. Lives in
+`.claude/skills/remodel-king-publish-package/SKILL.md`.
 
 ## House rules baked into both skills
 
@@ -142,8 +151,9 @@ Finished files:
 output/[slug]-short-[n]-PUBLISH.mp4          THIS IS THE ONE TO UPLOAD
 output/[slug]-short-[n]-FINAL.mp4            CRF 18 master, archive quality
 output/[slug]-short-[n]-contact-sheet.jpg    one frame per scene, eyeball it without downloading
-output/[slug]-short-[n]-thumbnail.jpg        first frame style
-output/[slug]-short-[n]-publish.md           SEO titles, description, pinned comment, hashtags
+output/[slug]-short-[n]-THUMBNAIL.jpg        hook on three green pills over a clean finished frame
+output/[slug]-short-[n]-title-description.md the ONE copy-paste YouTube title and description
+output/[slug]-short-[n]-publish.md           pinned comment, hashtags, checklist
 ```
 
 **`output/` is gitignored and a cloud container gets reclaimed**, so nothing in
@@ -165,6 +175,37 @@ is, lower stability and higher style let Mike's voice move more), `--auto`
 The guide can pin per episode voice settings with a `voice_settings` object,
 and mark footage that must never be used with `avoid_ranges`, for instance the
 segment where Mike talks price. The build warns when a scene overlaps one.
+
+## Premiere Pro build plan, every Short
+
+Every build also writes `output/[slug]-short-[n]-premiere.json`, the same Short
+as a Premiere timeline. The ffmpeg MP4 is unchanged and becomes the reference
+render the Premiere version is checked against.
+
+The plan names every file and every number, so the Premiere side decides
+nothing. `scripts/premiere_plan.py` documents the format at the top.
+
+| Track | What sits on it |
+| --- | --- |
+| V1 | The picture. Each shot is the original episode with `source_in`/`source_out`, placed at `timeline_in`, framed with Premiere Motion `scale` and `position`. A pan is two `keyframes`, ease in and ease out. A still photo scene is its own 1080x1920 clip with the move already in it. The end card footage is the last clip |
+| V2 | Arrows and highlight boxes, from the moment the pan settles |
+| V3 | Captions, one full frame PNG per card, timed to the voice |
+| V4 | The tap card, or the sticker card |
+| V5 | The looped arrow, an alpha `.mov` |
+| V6 | The logo bug, the whole Short |
+| A1 | Mike's ElevenLabs voice, one take, with its `source_in` |
+| A2 / A3 | Impact, whoosh and music, with `gain_db`, when those assets exist |
+
+Every overlay is a full canvas 1080x1920 PNG with transparency, so it goes in at
+Scale 100, Position 540,960. The footage's own audio stays off. Each shot also
+names `rendered_fallback`, the finished ffmpeg clip of that shot with captions
+and logo burned in, for the rare shot the plan flags in `warnings` (the wide
+view and a punch in have no Motion equivalent).
+
+Paths are absolute on the machine that ran the build, plus `repo_path`. Run
+the build on the same computer as Premiere so the paths resolve. The plan was
+checked by rebuilding shots from its Scale and Position alone: they match the
+ffmpeg render to within 37 to 42 dB PSNR.
 
 ## Running the pieces on their own
 
@@ -208,10 +249,11 @@ stops whisper installing itself.
 | Captions | The spoken words, four to six at a time, timed from ElevenLabs character timestamps. White Montserrat ExtraBold at 48px with a 2px black stroke, on a solid green plate `#16A34A`, 10px side padding, 57px line pitch, wrapping at 0.72 of frame width so a card never runs past two lines. The plate's bottom edge is pinned at 0.746 of frame height so it never moves between cards. All of it measured off the channel's own Shorts. Lifts clear of Mike's face when he is in the band. `--captions labels` switches to the guide's summary captions |
 | Watermark | The logo from `assets/` top right of every scene and the CTA frame, soft shadow, sized to its native pixels, locked to the corner while the picture pans |
 | Overlays | Optional branded ProRes 4444 alpha `.mov` from `assets/overlays/`, composited per named scene |
-| Sign off | The read always ends on "Follow for more before and afters", spoken, not just drawn. It is rendered inside the same take as the rest of the narration and plays over the end card, which runs as long as the line does. Override per episode with `cta_vo` in the guide |
+| Sign off | The read always ends on the tap line, "Want to find out the project cost and watch the full transformation? Tap [exact episode title] at the bottom of your screen", built from `video_title`. It is rendered inside the same take as the rest of the narration and plays over the end card |
 | Audio | Mike's VO only. The original location audio is MUTED, `--location-audio 0.03` brings back the old low bed. Impact on frame one, whoosh at the problem to solution shift, optional music bed at 6 percent, limited at 0.95, padded to the picture |
 | Fit | Scene out-points stretch or tighten so the picture and the narration land together |
-| End | 3 seconds of live footage carrying a stack of tilted stickers, alternating white and green, plus the handle in a pill. Never a black card. `cta_frame` in the guide takes one line per sticker |
+| End | The approved "Tap the full episode" card, hard cut in for the last 11.7 seconds over live reveal footage: the question in four pills, TAP, a chip with the exact episode title, AT THE BOTTOM OF YOUR SCREEN, and the looped arrow down to the related video link. Spec in `.claude/skills/shorts-production-guide/end-card-and-thumbnail.md` |
+| Thumbnail | `cover_hook` on three green pills stepping down in width over a clean frame of the finished space (`cover_source`, `cover_crop`), measured off the approved cover |
 
 See `assets/README.md` for the exact files to upload and what happens when one
 is missing. Nothing in `assets/` is required, a missing file is skipped with a
@@ -299,3 +341,28 @@ FCP 7 XML that Premiere and Resolve import with the body on V1 and the touches
 above it, a markers CSV, and a review reel and contact sheet.
 
 Lives in `.claude/skills/long-video-finish/SKILL.md`.
+
+## Posting to YouTube, the whole SOP
+
+Two stages, both filed on Drive under Mike Hewitt in a folder named with the
+episode's working name ("Heated Floor").
+
+**Stage 1 trigger:**
+
+> Let's process this long video to be posted into youtube
+
+plus the body video's Drive link. Builds the intro, the text touches and one
+Short, then makes `Long Video (Manual Upload)/` for the intro, the touches
+package and later the final, and a `Short/` folder with the Short's title and
+description Doc, where the Short and its thumbnail go. The editor assembles the long video and the user uploads it
+into the manual upload folder.
+
+**Stage 2 trigger:** the Drive link of that final long video. Its title,
+description and chapters are written from the final cut's own transcript, and
+the long thumbnail is made in the channel's green plate look
+(`scripts/long_thumbnail.py`).
+
+Claude makes the folders and the title and description Docs through the Drive
+connector. Every video and image file is uploaded by hand.
+
+Lives in `.claude/skills/youtube-publish-package/SKILL.md`.
