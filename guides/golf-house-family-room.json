@@ -139,7 +139,7 @@
       "cta_source": "7:26.5 - 7:36.5",
       "cta_crop": 0.5,
       "fb_cta_crop": 0.5,
-      "cta_tap_card": true
+      "cta_card_title": true
     }
   ]
 }

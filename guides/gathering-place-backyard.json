@@ -142,8 +142,8 @@
       "cta_source": "16:59 - 17:11",
       "cta_crop": 0.1,
       "fb_cta_crop": 0.1,
-      "cta_tap_card": true,
-      "cta_frame_note": "under the cover, the column, fence and mountains on Mike's left, clear of burned in subtitles"
+      "cta_frame_note": "under the cover, the column, fence and mountains on Mike's left, clear of burned in subtitles",
+      "cta_card_title": true
     }
   ]
 }
