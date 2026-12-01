@@ -379,4 +379,11 @@ Per Short, in `output/`:
 - `[slug]-short-[n]-publish.md`, pinned comment, hashtags, and the publishing
   checklist
 
+- `[slug]-short-[n]-premiere.json`, the Premiere Pro build plan: every shot,
+  its in and out points and its Scale and Position keyframes, every caption,
+  the end card, the arrow, the logo and the voice, track by track. A Premiere
+  session builds an editable 1080x1920 sequence from it, so a crop, a caption
+  or a cut is fixed in Premiere and re-exported with no rebuild here. See
+  "Premiere Pro build plan" in the README
+
 That covers every line of the publishing checklist except the act of uploading.

@@ -176,6 +176,37 @@ The guide can pin per episode voice settings with a `voice_settings` object,
 and mark footage that must never be used with `avoid_ranges`, for instance the
 segment where Mike talks price. The build warns when a scene overlaps one.
 
+## Premiere Pro build plan, every Short
+
+Every build also writes `output/[slug]-short-[n]-premiere.json`, the same Short
+as a Premiere timeline. The ffmpeg MP4 is unchanged and becomes the reference
+render the Premiere version is checked against.
+
+The plan names every file and every number, so the Premiere side decides
+nothing. `scripts/premiere_plan.py` documents the format at the top.
+
+| Track | What sits on it |
+| --- | --- |
+| V1 | The picture. Each shot is the original episode with `source_in`/`source_out`, placed at `timeline_in`, framed with Premiere Motion `scale` and `position`. A pan is two `keyframes`, ease in and ease out. A still photo scene is its own 1080x1920 clip with the move already in it. The end card footage is the last clip |
+| V2 | Arrows and highlight boxes, from the moment the pan settles |
+| V3 | Captions, one full frame PNG per card, timed to the voice |
+| V4 | The tap card, or the sticker card |
+| V5 | The looped arrow, an alpha `.mov` |
+| V6 | The logo bug, the whole Short |
+| A1 | Mike's ElevenLabs voice, one take, with its `source_in` |
+| A2 / A3 | Impact, whoosh and music, with `gain_db`, when those assets exist |
+
+Every overlay is a full canvas 1080x1920 PNG with transparency, so it goes in at
+Scale 100, Position 540,960. The footage's own audio stays off. Each shot also
+names `rendered_fallback`, the finished ffmpeg clip of that shot with captions
+and logo burned in, for the rare shot the plan flags in `warnings` (the wide
+view and a punch in have no Motion equivalent).
+
+Paths are absolute on the machine that ran the build, plus `repo_path`. Run
+the build on the same computer as Premiere so the paths resolve. The plan was
+checked by rebuilding shots from its Scale and Position alone: they match the
+ffmpeg render to within 37 to 42 dB PSNR.
+
 ## Running the pieces on their own
 
 ```bash

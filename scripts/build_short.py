@@ -39,6 +39,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import premiere_plan  # noqa: E402  the Premiere build plan, written beside the MP4
 SCRIPTS = REPO_ROOT / "scripts"
 GUIDES = REPO_ROOT / "guides"
 WORK = REPO_ROOT / "work"
@@ -2248,6 +2250,9 @@ def render_scene(scene: Scene, source: Path, src_w: int, src_h: int, src_has_aud
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
             "-video_track_timescale", "30000", str(destination)]
     run(cmd)
+    # What went on top of the picture, for the Premiere build plan.
+    return {"annotation": annotation_png, "settle": settle, "label": caption_png,
+            "labels": timed_captions, "subtitles": subtitle_cards, "overlay_mov": overlay_mov}
 
 
 def has_alpha(path: Path) -> bool:
@@ -2556,6 +2561,8 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
     if parts.exists():
         shutil.rmtree(parts)
     parts.mkdir(parents=True)
+    premiere_plan.begin(REPO_ROOT, slug, index, source, src_w, src_h, short, guide,
+                        card_title(guide, short))
 
     # Consecutive scenes that continue the same take render as ONE clip, so the
     # picture never cuts mid action. Their lines still change on time.
@@ -2614,16 +2621,18 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
                            caption=held.caption, notes=held.notes,
                            caption_zone=held.caption_zone, overlay=held.overlay,
                            transition=held.transition, source_label=lead.image)
-            render_scene(framed, still, still_w, still_h, False, parts, font_path,
-                         watermark, clip, phrases or None, caption_mode,
-                         cards if len(members) > 1 else None)
+            drawn = render_scene(framed, still, still_w, still_h, False, parts, font_path,
+                                 watermark, clip, phrases or None, caption_mode,
+                                 cards if len(members) > 1 else None)
         else:
-            render_scene(held, source, src_w, src_h, src_audio, parts, font_path,
-                         watermark, clip, phrases or None, caption_mode,
-                         cards if len(members) > 1 else None)
+            drawn = render_scene(held, source, src_w, src_h, src_audio, parts, font_path,
+                                 watermark, clip, phrases or None, caption_mode,
+                                 cards if len(members) > 1 else None)
         clips.append(clip)
 
         measured = media_duration(clip)
+        plan_shot(held, lead, members, source, src_w, src_h, parts, clip, drawn,
+                  elapsed, measured)
         share = elapsed
         for member in members:
             starts[scenes.index(member)] = share
@@ -2658,6 +2667,8 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
                                  src_w, src_h, cta_crop, cta_zoom, supplied, cta_hold,
                                  cta_view, card_title(guide, short))
     clips.append(cta_clip)
+    plan_end_card(parts, cta_clip, source, src_w, src_h, cta_start, cta_crop, cta_zoom,
+                  cta_view, supplied, card_title(guide, short), elapsed)
 
     listing = parts / "concat.txt"
     listing.write_text("".join(f"file '{clip.name}'\n" for clip in clips), encoding="utf-8")
@@ -2675,7 +2686,100 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
     final = OUTPUT / f"{slug}-short-{index}-FINAL.mp4"
     mix_audio(body, vo_lines, starts, whoosh_at, music, final, location_level, master)
     say(f"final: {final.relative_to(REPO_ROOT)}, {media_duration(final):.1f}s")
+    total = media_duration(final)
+    plan_audio(vo_lines, starts, whoosh_at, music, master, total)
+    premiere_plan.logo(watermark, total)
+    written = premiere_plan.write(OUTPUT / f"{slug}-short-{index}-premiere.json", total,
+                                  final, location_level)
+    if written:
+        say(f"premiere plan: {written.relative_to(REPO_ROOT)}")
     return final, starts
+
+
+def plan_shot(held: Scene, lead: Scene, members: list[Scene], source: Path, src_w: int,
+              src_h: int, parts: Path, clip: Path, drawn: dict | None, elapsed: float,
+              measured: float) -> None:
+    """Hand one rendered shot to the Premiere plan, framing as Premiere Motion values."""
+    numbers = [m.number for m in members]
+    vo = [m.vo for m in members]
+    warnings = []
+    if lead.image:
+        # The photo is already a 1080x1920 clip with its slow move baked in.
+        premiere_plan.shot(held.number, numbers, vo, "still photo clip",
+                           parts / f"still{held.number:02d}.mp4", 0.0, measured, elapsed,
+                           None, None, drawn or {}, clip,
+                           f"still photo {lead.image}, the drift up the frame is in the clip")
+        return
+    if uses_wide_view(src_w, src_h, held.view):
+        warnings.append("wide view on a blurred fill has no Motion equivalent here, "
+                        "use rendered_fallback for this shot")
+    if held.punch_in:
+        warnings.append("punch in is not in the plan, use rendered_fallback for this shot")
+    motion, keys = None, None
+    if held.pan:
+        first, last = premiere_plan.pan_motion(src_w, src_h, held.pan["from"], held.pan["to"])
+        settle = measured * (0.60 if held.annotations else 1.0)
+        keys = [{"t": 0.0, **first}, {"t": settle, **last}]
+    else:
+        motion = premiere_plan.footage_motion(
+            src_w, src_h, crop_window(src_w, src_h, held.crop_x, held.zoom, held.crop_y))
+    premiere_plan.shot(held.number, numbers, vo, "footage", source, held.start, measured,
+                       elapsed, motion, keys, drawn or {}, clip, held.notes, warnings)
+
+
+def plan_end_card(parts: Path, cta_clip: Path, source: Path, src_w: int, src_h: int,
+                  cta_start: float, cta_crop: float, cta_zoom: float, cta_view: float,
+                  supplied: Path | None, title: str | None, elapsed: float) -> None:
+    if not premiere_plan.active():
+        return
+    seconds = media_duration(cta_clip)
+    if supplied is not None and not has_alpha(supplied):
+        premiere_plan.end_card(elapsed, seconds, source, 0.0, {}, None, None, None,
+                               supplied, title, cta_clip)
+        return
+    arrow_mov = None
+    arrow_dir = parts / "arrow"
+    if arrow_dir.is_dir() and any(arrow_dir.glob("*.png")):
+        # Premiere takes one alpha movie more reliably than a numbered PNG sequence.
+        arrow_mov = parts / "arrow.mov"
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS),
+             "-i", str(arrow_dir / "%04d.png"), "-c:v", "prores_ks", "-profile:v", "4444",
+             "-pix_fmt", "yuva444p10le", str(arrow_mov)])
+    if uses_wide_view(src_w, src_h, cta_view):
+        premiere_plan.note("the end card footage uses the wide view, use its rendered_fallback")
+    motion = premiere_plan.footage_motion(
+        src_w, src_h, crop_window(src_w, src_h, cta_crop, cta_zoom, 0.5))
+    card = parts / "cta.png"
+    premiere_plan.end_card(elapsed, seconds, source, cta_start, motion,
+                           card if card.exists() else None, arrow_mov,
+                           supplied if supplied is not None else None, None, title, cta_clip)
+
+
+def plan_audio(vo_lines: list[dict] | None, starts: list[float], whoosh_at: float | None,
+               music: Path | None, master: Path | None, total: float) -> None:
+    """The same layers mix_audio lays down, placed the same way."""
+    if not premiere_plan.active():
+        return
+    if master:
+        head = min((item.get("at", 0.0) for item in (vo_lines or []) if item.get("phrases")),
+                   default=0.0)
+        premiere_plan.audio("voice over, one take", "A1", master,
+                            max(0.0, starts[0] if starts else 0.0),
+                            head if head > 0.01 else 0.0, None, 1.0)
+    elif vo_lines:
+        for position, item in enumerate(vo_lines):
+            if item.get("path"):
+                premiere_plan.audio(f"voice over, line {position + 1}", "A1", item["path"],
+                                    max(0.0, starts[position]), 0.0, None, 1.0)
+    impact = asset("impact.wav", "impact.mp3")
+    if impact:
+        premiere_plan.audio("impact on the hook", "A2", impact, 0.0, 0.0, None, 0.7)
+    whoosh = asset("whoosh.wav", "whoosh.mp3")
+    if whoosh and whoosh_at is not None:
+        premiere_plan.audio("whoosh at the turn", "A2", whoosh, max(0.0, whoosh_at - 0.12),
+                            0.0, None, 0.55)
+    if music:
+        premiere_plan.audio("music bed", "A3", music, 0.0, 0.0, total, 0.06, loop=True)
 
 
 # --------------------------------------------------------------------------
