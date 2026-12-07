@@ -1,0 +1,144 @@
+{
+ "channel": "The Remodel King",
+ "date": "December 2026",
+ "handle": "@theremodelking",
+ "prepared_for": "Editor / Content Team",
+ "episode": "EXTENSIVE Kitchen and Main Floor Remodel, The Hawk House",
+ "work_id": "hawk-house-kitchen",
+ "video_url": "https://www.youtube.com/watch?v=UVGHNm2Ay_Y",
+ "video_title": "Peninsula to Island Without New Hardwood | Kitchen Remodel Before & After | The Hawk House",
+ "hashtags": [
+  "#kitchenremodel",
+  "#kitchenisland",
+  "#beforeandafter",
+  "#hardwoodfloors",
+  "#remodeling"
+ ],
+ "assessment": "Kitchen and main floor remodel. The dropped soffit with fluorescent panel lights came out so the vault runs through with can lights, the peninsula became an island and the original hardwood was toothed in and refinished instead of replaced, red oak cabinets, subway tile to the ceiling, stainless hood, drawer microwave, two hallway closets turned into cabinets, laundry wing wall removed, new railings. Mike and Angie picked hook 1, the dumbest idea ever line about the soffit lights, for this Short. The painter quitting is never mentioned.",
+ "avoid_ranges": [
+  {
+   "range": "0:00 - 0:10.1",
+   "reason": "old channel teaser from other projects"
+  },
+  {
+   "range": "3:55 - 10:45",
+   "reason": "demo and progress, no construction in Shorts, and the painter crew line"
+  },
+  {
+   "range": "13:56 - 16:22",
+   "reason": "outro talk, before and after photos, Project Statistics slides with the cost"
+  }
+ ],
+ "project_context": {
+  "summary": "Hawk House kitchen: soffit and panel lights out, can lights through the vault, peninsula to island, hardwood woven in and refinished with a soft grey stain, red oak cabinets, subway tile to the ceiling, stainless hood, Silestone composite sink, drawer microwave, closets to cabinets, laundry wing wall out, new railings.",
+  "segment_choice": "One Short, a reveal tour opening on the before ceiling, hook 1 from the email thread.",
+  "publish_order": "Long video first, then this Short with the long video set as its Related video.",
+  "notes": [
+   "No cost anywhere.",
+   "No workers, no construction in progress.",
+   "Never mention the painter's crew quitting."
+  ]
+ },
+ "shorts": [
+  {
+   "angle": "Reveal tour",
+   "working_title": "The Dumbest Kitchen Ceiling Idea Ever",
+   "youtube_title": "The Dumbest Kitchen Ceiling Idea Ever | Kitchen Before & After | The Hawk House",
+   "source_range": "0:25 - 13:50",
+   "target_runtime": "56 seconds",
+   "primary_goal": "Open on the old soffit lights, tour the finished kitchen, send viewers to the long video",
+   "seo_titles": [
+    "The Dumbest Kitchen Ceiling Idea Ever | Kitchen Before & After | The Hawk House",
+    "We Ripped Out the Kitchen Soffit Lights | Kitchen Before & After | The Hawk House",
+    "Dropped Ceiling to Can Lights | Kitchen Before & After | The Hawk House"
+   ],
+   "cover_hook": "Dumbest idea ever",
+   "voice_direction": "Warm, a little wry on the first line, then a contractor proud of the finished kitchen.",
+   "scenes": [
+    {
+     "number": 1,
+     "source": "0:26 - 0:31",
+     "vo": "Look at these lights over my head. This is the dumbest idea ever.",
+     "caption": "The dumbest idea ever",
+     "notes": "old soffit with panel lights, Mike reaching up",
+     "caption_zone": "hook"
+    },
+    {
+     "number": 2,
+     "source": "0:44 - 0:48",
+     "vo": "A dropped soffit, a peninsula, and not much light.",
+     "caption": "Soffit and peninsula",
+     "notes": "the old kitchen and peninsula"
+    },
+    {
+     "number": 3,
+     "source": "11:44 - 11:48",
+     "vo": "So we tore the soffit out and lit the whole vault with can lights.",
+     "caption": "Can lights through the vault",
+     "notes": "finished kitchen wide, ceiling",
+     "transition": "whoosh"
+    },
+    {
+     "number": 4,
+     "source": "11:52 - 11:56",
+     "vo": "The peninsula is gone, and now there's an island with a bar.",
+     "caption": "Peninsula to island",
+     "notes": "the island"
+    },
+    {
+     "number": 5,
+     "source": "11:59 - 12:03",
+     "vo": "Look at all the drawers on this side of it.",
+     "caption": "Drawers down the side",
+     "notes": "island drawers"
+    },
+    {
+     "number": 6,
+     "source": "11:22 - 11:27",
+     "vo": "We didn't put in new hardwood. We wove new boards into the old floor.",
+     "caption": "No new hardwood",
+     "notes": "refinished floor close"
+    },
+    {
+     "number": 7,
+     "source": "12:08 - 12:13",
+     "vo": "Red oak cabinets, subway tile all the way up, and a stainless hood.",
+     "caption": "Tile all the way up",
+     "notes": "range wall, hood and tile"
+    },
+    {
+     "number": 8,
+     "source": "12:31 - 12:36",
+     "vo": "The microwave is a drawer, so the hood gets to be the star.",
+     "caption": "A drawer microwave",
+     "notes": "microwave drawer opening"
+    },
+    {
+     "number": 9,
+     "source": "13:08 - 13:14",
+     "vo": "And two hallway closets turned into cabinets and drawers.",
+     "caption": "Closets to cabinets",
+     "notes": "hallway built ins"
+    }
+   ],
+   "cta_source": "13:36 - 13:48",
+   "cta_crop": 0.5,
+   "cta_card_title": true,
+   "yt_title": "The Dumbest Kitchen Ceiling Idea Ever | Kitchen Before & After | The Hawk House",
+   "yt_description": {
+    "hook": "Fluorescent panel lights in a dropped soffit. Mike called it the dumbest idea ever, so it came out.",
+    "project": "The Hawk House is a kitchen and main floor remodel, named for the homeowner, who is a hawk watcher.",
+    "features": "Can lights through the vault, the peninsula swapped for an island, the original hardwood woven in and refinished with a soft grey stain, red oak cabinets, subway tile to the ceiling, a stainless hood and a drawer microwave.",
+    "subject": "kitchen"
+   },
+   "cta_frame": "tap the title",
+   "cta_vo": "Want to find out the project cost and watch the full transformation? Tap Peninsula to Island Without New Hardwood, at the bottom of your screen.",
+   "cta": {
+    "primary": "Want to find out the project cost & watch the full transformation? Tap the video title at the bottom of your screen.",
+    "linked_video": "Peninsula to Island Without New Hardwood | Kitchen Remodel Before & After | The Hawk House",
+    "upload_note": "Set the long video as this Short's Related video so the title pill shows under it."
+   },
+   "fb_cta_crop": 0.5
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+  "slug": "hawk-house-kitchen",
+  "project": "The Hawk House",
+  "scope": "Kitchen & Main Floor",
+  "drive_folder": "https://drive.google.com/drive/folders/1OJFavjaS8a3KaO3_REEYXJE6B9Qv9h8_",
+  "body": "EXTENSIVE Kitchen and Main Floor Remodel, YouTube UVGHNm2Ay_Y, 1280x720, 30 fps",
+  "media_root": "work/hawk",
+  "lines": [
+    {
+      "vo": "We swapped this peninsula for an island and ripped out the dropped ceiling.",
+      "shots": [
+        {"type": "wipe", "before": {"src": "source.mp4", "at": "0:48"}, "after": {"src": "source.mp4", "at": "11:46"}, "weight": 2.0,
+         "notes": "granite peninsula under the soffit lights against the island and open ceiling, same corner"},
+        {"type": "split", "before": {"src": "source.mp4", "at": "0:30"}, "after": {"src": "source.mp4", "at": "11:37"}, "weight": 1.1,
+         "notes": "Mike under the old soffit lights against the can lit kitchen"}
+      ]
+    },
+    {
+      "vo": "And we never put in new hardwood. We wove new boards into the old floor.",
+      "shots": [
+        {"type": "clip", "media": {"src": "source.mp4", "at": "11:26"}, "weight": 1.0,
+         "notes": "refinished hardwood close, soft grey stain"},
+        {"type": "clip", "media": {"src": "source.mp4", "at": "11:56"}, "weight": 1.0,
+         "notes": "the island and the floor around it, where the peninsula used to be"}
+      ]
+    },
+    {
+      "vo": "Stick around, and I'll tell you what it cost and how long it took.",
+      "card": {"title": ["WHAT IT COST", "HOW LONG IT TOOK"], "kicker": "STAY TO THE END", "delay": 1.2},
+      "shots": [
+        {"type": "clip", "media": {"src": "source.mp4", "at": "11:48"}, "weight": 1.0,
+         "notes": "kitchen wide, blurred under the card"}
+      ]
+    }
+  ]
+}
