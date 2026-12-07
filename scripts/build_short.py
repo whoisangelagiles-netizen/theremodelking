@@ -39,6 +39,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import premiere_plan  # noqa: E402  the Premiere build plan, written beside the MP4
 SCRIPTS = REPO_ROOT / "scripts"
 GUIDES = REPO_ROOT / "guides"
 WORK = REPO_ROOT / "work"
@@ -84,8 +86,23 @@ CTA_QUESTION_SIZE = 92
 CTA_TAP_VO = ("Want to find out the project cost and watch the full transformation? "
               "Tap {title} at the bottom of your screen.")
 CTA_TAP_FOOT = "at the bottom of your screen"
-COVER_SIZE = 72
-COVER_WRAP = 0.82
+# The approved end card holds for the last 11.7 seconds of the Short, hard cut in,
+# footage playing under it. The sign off VO decides the length when it runs
+# longer; a shorter one is held out to this so every Short ends the same way.
+END_CARD_SECONDS = 11.7
+# The cover, measured off the approved "freezing basement kitchen" thumbnail:
+# three green pills stepping down in width, white Montserrat ExtraBold with a
+# thin black edge, the block starting at y 400. Its green is a touch brighter
+# than the caption plate, match the thumbnail, not the captions.
+THUMB_GREEN = (22, 163, 73)
+THUMB_SIZE = 71           # measured: the spec's 75 runs 5 percent wide
+THUMB_STROKE = 3
+THUMB_PILL_H = 109
+THUMB_PAD_X = 24          # past the outlined text
+THUMB_GAP = 12
+THUMB_RADIUS = 10
+THUMB_TOP = 400
+THUMB_MAX_W = 960
 # The channel's own Shorts end on this line spoken, not just drawn. It is the
 # last line of every read unless the guide overrides it with cta_vo.
 CTA_VO_DEFAULT = "Follow for more before and afters."
@@ -289,6 +306,7 @@ class Scene:
     continues_previous: bool = False
     source_label: str = ""
     face: dict | None = None
+    image: str | None = None
 
     @property
     def duration(self) -> float:
@@ -355,6 +373,7 @@ def scenes_from_short(short: dict) -> list[Scene]:
             transition=raw.get("transition"),
             source_label=raw.get("source", ""),
             view=float(raw.get("view") or 0.0),
+            image=raw.get("image") or None,
         ))
     if not scenes:
         die("this Short has no scenes in the guide JSON")
@@ -1723,12 +1742,24 @@ def video_title(guide: dict | None, short: dict | None = None) -> str:
     return " ".join(str(raw).split())
 
 
+def card_title(guide: dict | None, short: dict) -> str | None:
+    """Title on the end card button. A custom cta_vo drops the tap card unless the
+    Short opts back in with cta_card_title, for a spoken line shorter than the title."""
+    if short.get("cta_card_title"):
+        return video_title(guide, short) if short["cta_card_title"] is True \
+            else " ".join(str(short["cta_card_title"]).split())
+    return None if short.get("cta_vo") else video_title(guide, short)
+
+
 def sign_off_line(short: dict, guide: dict | None) -> str:
     """Spoken sign off. An explicit cta_vo wins; otherwise the tap line with the title in it."""
     if short.get("cta_vo"):
         return str(short["cta_vo"])
     title = video_title(guide, short)
-    return CTA_TAP_VO.format(title=title) if title else CTA_VO_DEFAULT
+    # an SOP title is "Hook | Room Before & After | The House"; read aloud, the
+    # pipes and the tail sound robotic, so Mike says only the hook
+    spoken = title.split(" | ")[0].strip()
+    return CTA_TAP_VO.format(title=spoken) if spoken else CTA_VO_DEFAULT
 
 
 ARROW_DRAW_SECONDS = 0.9    # the stroke draws itself on over this long
@@ -1880,7 +1911,13 @@ def draw_cta_tap_card(question: str, title: str, foot: str, display_font: str | 
     tap = sticker("TAP", small, green, white, pad_y=10)
 
     # the title pill: play glyph, then the title wrapped like the link pill wraps it
-    tlines = wrap_caption(title, tfont, int(W * 0.66), probe)[:3]
+    # an SOP title runs up to 100 characters and the house name sits last, so it
+    # gets four lines; dropping a line would drop the house name
+    tlines = wrap_caption(title, tfont, int(W * 0.72), probe)
+    if len(tlines) > 4:
+        say(f"WARNING the end card title needs {len(tlines)} lines, only 4 fit, "
+            "shorten video_title")
+        tlines = tlines[:4]
     ta, td = tfont.getmetrics()
     line_h = ta + td + 4
     icon = 44
@@ -2000,6 +2037,25 @@ def draw_cta_stickers(text: str, handle: str, display_font: str | None,
 # --------------------------------------------------------------------------
 # stage 5: assembly
 # --------------------------------------------------------------------------
+
+def still_clip(image: Path, seconds: float, destination: Path) -> tuple[Path, int, int]:
+    """Turn a photo into a 9:16 clip that drifts slowly from the floor up the
+    wall. The photo is scaled to cover the frame with a little headroom so the
+    move never shows an edge."""
+    if not image.exists():
+        die(f"still photo not found: {image}")
+    frames = max(1, int(round(seconds * 30)))
+    tall = int(H * 1.10)
+    chain = (f"scale={W}:{tall}:force_original_aspect_ratio=increase,"
+             f"crop={W}:{tall},"
+             f"crop={W}:{H}:0:'({tall - H})*(1-n/{max(frames - 1, 1)})',"
+             f"setsar=1,fps=30,format=yuv420p")
+    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-loop", "1",
+         "-framerate", "30", "-t", f"{seconds + 0.2:.2f}", "-i", str(image),
+         "-vf", chain, "-c:v", "libx264", "-crf", "16", "-preset", "medium",
+         str(destination)])
+    return destination, W, H
+
 
 def render_scene(scene: Scene, source: Path, src_w: int, src_h: int, src_has_audio: bool,
                  parts: Path, font_path: str | None, watermark: Path | None,
@@ -2194,6 +2250,9 @@ def render_scene(scene: Scene, source: Path, src_w: int, src_h: int, src_has_aud
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
             "-video_track_timescale", "30000", str(destination)]
     run(cmd)
+    # What went on top of the picture, for the Premiere build plan.
+    return {"annotation": annotation_png, "settle": settle, "label": caption_png,
+            "labels": timed_captions, "subtitles": subtitle_cards, "overlay_mov": overlay_mov}
 
 
 def has_alpha(path: Path) -> bool:
@@ -2502,6 +2561,8 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
     if parts.exists():
         shutil.rmtree(parts)
     parts.mkdir(parents=True)
+    premiere_plan.begin(REPO_ROOT, slug, index, source, src_w, src_h, short, guide,
+                        card_title(guide, short))
 
     # Consecutive scenes that continue the same take render as ONE clip, so the
     # picture never cuts mid action. Their lines still change on time.
@@ -2548,12 +2609,30 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
                                     "end": phrase["end"] + offset})
             offset += member.duration
 
-        render_scene(held, source, src_w, src_h, src_audio, parts, font_path,
-                     watermark, clip, phrases or None, caption_mode,
-                     cards if len(members) > 1 else None)
+        if lead.image:
+            # A still photo carries this shot, usually a finished room the footage
+            # never shows. It becomes a clip of exactly this length with a slow
+            # move up the frame, then renders like any other shot so the captions
+            # and watermark land the same way.
+            still, still_w, still_h = still_clip(REPO_ROOT / lead.image, held.duration,
+                                                 parts / f"still{held.number:02d}.mp4")
+            say(f"scene {held.number}: still photo {lead.image}")
+            framed = Scene(number=held.number, start=0.0, end=held.duration, vo=held.vo,
+                           caption=held.caption, notes=held.notes,
+                           caption_zone=held.caption_zone, overlay=held.overlay,
+                           transition=held.transition, source_label=lead.image)
+            drawn = render_scene(framed, still, still_w, still_h, False, parts, font_path,
+                                 watermark, clip, phrases or None, caption_mode,
+                                 cards if len(members) > 1 else None)
+        else:
+            drawn = render_scene(held, source, src_w, src_h, src_audio, parts, font_path,
+                                 watermark, clip, phrases or None, caption_mode,
+                                 cards if len(members) > 1 else None)
         clips.append(clip)
 
         measured = media_duration(clip)
+        plan_shot(held, lead, members, source, src_w, src_h, parts, clip, drawn,
+                  elapsed, measured)
         share = elapsed
         for member in members:
             starts[scenes.index(member)] = share
@@ -2574,7 +2653,7 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
         short = dict(short, cta_crop=short["fb_cta_crop"])
     if short.get("cta_crop") is not None:
         cta_crop = float(short["cta_crop"])
-    cta_hold = sign_off["hold"] if sign_off else CTA_SECONDS
+    cta_hold = max(sign_off["hold"] if sign_off else CTA_SECONDS, END_CARD_SECONDS)
     if cta_start + cta_hold > source_seconds:
         cta_start = max(0.0, source_seconds - cta_hold)
     cta_clip = parts / "cta.mp4"
@@ -2586,8 +2665,10 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
         cta_seconds = render_cta(cta_text, handle, display_font or font_path, font_path,
                                  parts, watermark, cta_clip, source, cta_start,
                                  src_w, src_h, cta_crop, cta_zoom, supplied, cta_hold,
-                                 cta_view, None if short.get("cta_vo") else video_title(guide, short))
+                                 cta_view, card_title(guide, short))
     clips.append(cta_clip)
+    plan_end_card(parts, cta_clip, source, src_w, src_h, cta_start, cta_crop, cta_zoom,
+                  cta_view, supplied, card_title(guide, short), elapsed)
 
     listing = parts / "concat.txt"
     listing.write_text("".join(f"file '{clip.name}'\n" for clip in clips), encoding="utf-8")
@@ -2605,7 +2686,100 @@ def stage_assemble(scenes: list[Scene], short: dict, guide: dict, source: Path,
     final = OUTPUT / f"{slug}-short-{index}-FINAL.mp4"
     mix_audio(body, vo_lines, starts, whoosh_at, music, final, location_level, master)
     say(f"final: {final.relative_to(REPO_ROOT)}, {media_duration(final):.1f}s")
+    total = media_duration(final)
+    plan_audio(vo_lines, starts, whoosh_at, music, master, total)
+    premiere_plan.logo(watermark, total)
+    written = premiere_plan.write(OUTPUT / f"{slug}-short-{index}-premiere.json", total,
+                                  final, location_level)
+    if written:
+        say(f"premiere plan: {written.relative_to(REPO_ROOT)}")
     return final, starts
+
+
+def plan_shot(held: Scene, lead: Scene, members: list[Scene], source: Path, src_w: int,
+              src_h: int, parts: Path, clip: Path, drawn: dict | None, elapsed: float,
+              measured: float) -> None:
+    """Hand one rendered shot to the Premiere plan, framing as Premiere Motion values."""
+    numbers = [m.number for m in members]
+    vo = [m.vo for m in members]
+    warnings = []
+    if lead.image:
+        # The photo is already a 1080x1920 clip with its slow move baked in.
+        premiere_plan.shot(held.number, numbers, vo, "still photo clip",
+                           parts / f"still{held.number:02d}.mp4", 0.0, measured, elapsed,
+                           None, None, drawn or {}, clip,
+                           f"still photo {lead.image}, the drift up the frame is in the clip")
+        return
+    if uses_wide_view(src_w, src_h, held.view):
+        warnings.append("wide view on a blurred fill has no Motion equivalent here, "
+                        "use rendered_fallback for this shot")
+    if held.punch_in:
+        warnings.append("punch in is not in the plan, use rendered_fallback for this shot")
+    motion, keys = None, None
+    if held.pan:
+        first, last = premiere_plan.pan_motion(src_w, src_h, held.pan["from"], held.pan["to"])
+        settle = measured * (0.60 if held.annotations else 1.0)
+        keys = [{"t": 0.0, **first}, {"t": settle, **last}]
+    else:
+        motion = premiere_plan.footage_motion(
+            src_w, src_h, crop_window(src_w, src_h, held.crop_x, held.zoom, held.crop_y))
+    premiere_plan.shot(held.number, numbers, vo, "footage", source, held.start, measured,
+                       elapsed, motion, keys, drawn or {}, clip, held.notes, warnings)
+
+
+def plan_end_card(parts: Path, cta_clip: Path, source: Path, src_w: int, src_h: int,
+                  cta_start: float, cta_crop: float, cta_zoom: float, cta_view: float,
+                  supplied: Path | None, title: str | None, elapsed: float) -> None:
+    if not premiere_plan.active():
+        return
+    seconds = media_duration(cta_clip)
+    if supplied is not None and not has_alpha(supplied):
+        premiere_plan.end_card(elapsed, seconds, source, 0.0, {}, None, None, None,
+                               supplied, title, cta_clip)
+        return
+    arrow_mov = None
+    arrow_dir = parts / "arrow"
+    if arrow_dir.is_dir() and any(arrow_dir.glob("*.png")):
+        # Premiere takes one alpha movie more reliably than a numbered PNG sequence.
+        arrow_mov = parts / "arrow.mov"
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS),
+             "-i", str(arrow_dir / "%04d.png"), "-c:v", "prores_ks", "-profile:v", "4444",
+             "-pix_fmt", "yuva444p10le", str(arrow_mov)])
+    if uses_wide_view(src_w, src_h, cta_view):
+        premiere_plan.note("the end card footage uses the wide view, use its rendered_fallback")
+    motion = premiere_plan.footage_motion(
+        src_w, src_h, crop_window(src_w, src_h, cta_crop, cta_zoom, 0.5))
+    card = parts / "cta.png"
+    premiere_plan.end_card(elapsed, seconds, source, cta_start, motion,
+                           card if card.exists() else None, arrow_mov,
+                           supplied if supplied is not None else None, None, title, cta_clip)
+
+
+def plan_audio(vo_lines: list[dict] | None, starts: list[float], whoosh_at: float | None,
+               music: Path | None, master: Path | None, total: float) -> None:
+    """The same layers mix_audio lays down, placed the same way."""
+    if not premiere_plan.active():
+        return
+    if master:
+        head = min((item.get("at", 0.0) for item in (vo_lines or []) if item.get("phrases")),
+                   default=0.0)
+        premiere_plan.audio("voice over, one take", "A1", master,
+                            max(0.0, starts[0] if starts else 0.0),
+                            head if head > 0.01 else 0.0, None, 1.0)
+    elif vo_lines:
+        for position, item in enumerate(vo_lines):
+            if item.get("path"):
+                premiere_plan.audio(f"voice over, line {position + 1}", "A1", item["path"],
+                                    max(0.0, starts[position]), 0.0, None, 1.0)
+    impact = asset("impact.wav", "impact.mp3")
+    if impact:
+        premiere_plan.audio("impact on the hook", "A2", impact, 0.0, 0.0, None, 0.7)
+    whoosh = asset("whoosh.wav", "whoosh.mp3")
+    if whoosh and whoosh_at is not None:
+        premiere_plan.audio("whoosh at the turn", "A2", whoosh, max(0.0, whoosh_at - 0.12),
+                            0.0, None, 0.55)
+    if music:
+        premiere_plan.audio("music bed", "A3", music, 0.0, 0.0, total, 0.06, loop=True)
 
 
 # --------------------------------------------------------------------------
@@ -2675,83 +2849,139 @@ def stage_contact_sheet(final: Path, scenes: list[Scene], starts: list[float],
 DEFAULT_HASHTAGS = ["#homeremodel", "#remodeling", "#renovation", "#contractor"]
 
 
-def render_cover(final: Path, short: dict, guide: dict, destination: Path,
-                 starts: list[float], source: Path | None = None) -> Path:
-    """The custom cover: a clean frame from the finished Short with the hook on it.
+def thumb_lines(words: list[str], font, pen, limit: int) -> list[str] | None:
+    """Break the hook into three lines whose widths step down, widest on top.
 
-    cover_at is a time in the FINISHED Short (so it is already framed), cover_hook
-    the line. Big white type with the caption stroke on green plates, stacked in
-    the upper third where the feed grid shows it and the Shorts chrome does not.
+    Tries every split and keeps the one whose steps are most even, the way the
+    approved cover reads: SEE HOW A FREEZING / BASEMENT KITCHEN / TURNED INTO THIS.
+    None when no split fits the width, so the caller can drop a size.
+    """
+    if len(words) < 3:
+        return [" ".join(words)] if pen.textlength(" ".join(words), font=font) <= limit else None
+    best, best_score, stepped, stepped_score = None, None, None, None
+    for i in range(1, len(words) - 1):
+        for j in range(i + 1, len(words)):
+            lines = [" ".join(words[:i]), " ".join(words[i:j]), " ".join(words[j:])]
+            w1, w2, w3 = (pen.textlength(line, font=font) for line in lines)
+            if w1 > limit:
+                continue
+            # a line wider than the one above it breaks the stepped shape
+            rise = max(0.0, w2 - w1) + max(0.0, w3 - w2)
+            score = rise * 4 + abs((w1 - w2) - (w2 - w3)) + (w1 - w3) * 0.25
+            if best_score is None or score < best_score:
+                best, best_score = lines, score
+            if not rise and (stepped_score is None or score < stepped_score):
+                stepped, stepped_score = lines, score
+    return stepped or best
+
+
+def steps_down(lines: list[str], font, pen) -> bool:
+    widths = [pen.textlength(line, font=font) for line in lines]
+    return all(upper >= lower for upper, lower in zip(widths, widths[1:]))
+
+
+def render_cover(final: Path, short: dict, guide: dict, destination: Path,
+                 starts: list[float], source: Path | None = None,
+                 scenes: list[Scene] | None = None) -> Path:
+    """The thumbnail: one clean full frame of the finished space, the hook on it.
+
+    Measured off the approved "freezing basement kitchen" cover. cover_source is
+    a stamp in the EPISODE, framed at cover_crop, and it must be a finished
+    reveal with nobody in it. No logo, no gradient, no end card, nothing else on
+    the frame. Without cover_source it falls back to the hook scene's own
+    footage, which is a finished room by rule, never to the finished Short,
+    because that has captions burned into it.
     """
     from PIL import Image, ImageDraw, ImageFont
 
     hook = " ".join(str(short.get("cover_hook") or short.get("working_title") or "").split())
     grab = destination.with_suffix(".frame.jpg")
-    if short.get("cover_source") and source is not None:
-        # A clean frame straight from the episode, framed full bleed at cover_crop.
-        # Grabbing from the finished Short put a burned in caption on the cover.
-        raw = str(short["cover_source"]).strip()
-        if "-" in raw:
-            at = parse_range(raw)[0]
+    if short.get("cover_image"):
+        # A clean photo, usually the finished room. Framed to fill 9:16 with no
+        # burned in caption, which a grab from the finished Short always carries.
+        from PIL import ImageOps
+        photo = ImageOps.exif_transpose(Image.open(REPO_ROOT / short["cover_image"])).convert("RGB")
+        ImageOps.fit(photo, (W, H), Image.LANCZOS,
+                     centering=(0.5, float(short.get("cover_focus_y", 0.5)))).save(grab, quality=95)
+        where = f"photo {short['cover_image']}"
+    elif source is not None and (short.get("cover_source") or scenes):
+        if short.get("cover_source"):
+            raw = str(short["cover_source"]).strip()
+            at = parse_range(raw)[0] if "-" in raw else to_seconds(raw)
+            crop = float(short.get("cover_crop", 0.5))
+            where = f"episode {raw} crop {crop:.2f}"
         else:
-            # a single MM:SS(.s) stamp, which is what a cover wants
-            at = 0.0
-            for part in raw.split(":"):
-                at = at * 60 + float(part)
+            hook_scene = scenes[0]
+            at = hook_scene.start + min(1.0, hook_scene.duration / 2)
+            crop = hook_scene.crop_x
+            where = (f"hook scene at {stamp(at)} crop {crop:.2f}, set cover_source to the "
+                     "best clean frame of the finished space")
         src_w = int(probe(source, "v:0", "stream=width"))
         src_h = int(probe(source, "v:0", "stream=height"))
-        crop_w, crop_h, x0, y0 = crop_window(src_w, src_h, float(short.get("cover_crop", 0.5)), 1.0, 0.5)
+        crop_w, crop_h, x0, y0 = crop_window(src_w, src_h, crop, 1.0, 0.5)
         run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{at:.2f}",
              "-i", str(source), "-frames:v", "1",
              "-vf", f"crop={crop_w}:{crop_h}:{x0}:{y0},scale={W}:{H}:flags=lanczos",
              "-q:v", "2", str(grab)])
-        where = f"episode {short['cover_source']} crop {float(short.get('cover_crop', 0.5)):.2f}"
     else:
-        at = float(short.get("cover_at") or min(1.2, max(0.4, (starts[1] if len(starts) > 1 else 2.0) / 2)))
+        at = float(short.get("cover_at") or 0.0)
         run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{at:.2f}",
              "-i", str(final), "-frames:v", "1", "-q:v", "2", str(grab)])
-        where = f"finished Short at {at:.1f}s"
+        where = (f"finished Short at {at:.1f}s, WARNING it carries burned in captions, "
+                 "set cover_source")
     frame = Image.open(grab).convert("RGBA").resize((W, H))
     grab.unlink(missing_ok=True)
 
-    # a soft dark gradient behind the type so it reads on a bright room
-    shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    pen = ImageDraw.Draw(shade)
-    for row in range(int(H * 0.55)):
-        alpha = int(150 * max(0.0, 1 - row / (H * 0.55)) ** 1.4)
-        pen.line([(0, row), (W, row)], fill=(0, 0, 0, alpha))
-    frame.alpha_composite(shade)
-
     font_path = next((str(c) for c in FONT_CANDIDATES if Path(c).exists()), None)
-    font = ImageFont.truetype(font_path, COVER_SIZE) if font_path else ImageFont.load_default(COVER_SIZE)
     pen = ImageDraw.Draw(frame)
-    lines = wrap_caption(hook.upper(), font, int(W * COVER_WRAP), pen)[:4]
-    ascent, descent = font.getmetrics()
-    line_h = ascent + descent
-    pad_x, pad_y, gap = 22, 10, 12
-    plates = []
+    words = hook.upper().split()
+    # Shrink until a split steps down, widest on top. A split with a wider line
+    # under a narrower one is only taken when no size gets the shape.
+    size, lines, fallback = THUMB_SIZE, None, None
+    while size >= 48:
+        font = ImageFont.truetype(font_path, size) if font_path else ImageFont.load_default(size)
+        lines = thumb_lines(words, font, pen, THUMB_MAX_W - THUMB_PAD_X * 2)
+        if lines and fallback is None:
+            fallback = (size, lines)
+        if lines and steps_down(lines, font, pen):
+            break
+        lines = None
+        size -= 3
+    if not lines and fallback:
+        size, lines = fallback
+        font = ImageFont.truetype(font_path, size) if font_path else ImageFont.load_default(size)
+        say("cover: no split of this hook steps down, shorten cover_hook")
+    if size != THUMB_SIZE:
+        say(f"cover: hook set at {size}px to keep the stepped shape, a shorter hook keeps 71px")
+    if not lines:
+        lines = wrap_caption(hook.upper(), font, THUMB_MAX_W - THUMB_PAD_X * 2, pen)[:3]
+        say("cover: hook too long for three pills, shorten cover_hook")
+    y = THUMB_TOP
+    if short.get("cover_text_y") is not None:
+        # A photo cover can carry its subject where THUMB_TOP lands, so the guide
+        # can centre the pill stack at a share of the frame height instead.
+        stack = len(lines) * THUMB_PILL_H + (len(lines) - 1) * THUMB_GAP
+        y = int(H * float(short["cover_text_y"]) - stack / 2)
     for line in lines:
-        tw = int(pen.textlength(line, font=font))
-        plate = Image.new("RGBA", (tw + pad_x * 2 + CAPTION_STROKE * 2, line_h + pad_y * 2), (0, 0, 0, 0))
-        d = ImageDraw.Draw(plate)
-        d.rounded_rectangle([0, 0, plate.width - 1, plate.height - 1], radius=14,
-                            fill=CAPTION_GREEN + (255,))
-        d.text((pad_x + CAPTION_STROKE, pad_y), line, font=font, fill=(255, 255, 255, 255),
-               stroke_width=CAPTION_STROKE, stroke_fill=(0, 0, 0, 255))
-        plates.append(plate)
-    total = sum(pl.height for pl in plates) + gap * (len(plates) - 1)
-    y = int(H * 0.30 - total / 2)
-    for pl in plates:
-        frame.alpha_composite(pl, (int(W / 2 - pl.width / 2), y))
-        y += pl.height + gap
+        box = pen.textbbox((0, 0), line, font=font, stroke_width=THUMB_STROKE)
+        tw = box[2] - box[0]
+        left = int(round(W / 2 - tw / 2 - THUMB_PAD_X))
+        right = int(round(W / 2 + tw / 2 + THUMB_PAD_X))
+        pen.rounded_rectangle([left, y, right, y + THUMB_PILL_H - 1], radius=THUMB_RADIUS,
+                              fill=THUMB_GREEN + (255,))
+        pen.text((W / 2, y + THUMB_PILL_H / 2), line, font=font, anchor="mm",
+                 fill=(255, 255, 255, 255), stroke_width=THUMB_STROKE,
+                 stroke_fill=(0, 0, 0, 255))
+        y += THUMB_PILL_H + THUMB_GAP
     frame.convert("RGB").save(destination, quality=92)
-    say(f"cover: {destination.relative_to(REPO_ROOT)}, {where}, hook: {hook}")
+    say(f"thumbnail: {destination.relative_to(REPO_ROOT)}, {where}, hook: {hook}")
     return destination
 
 
 def stage_publish_pack(final: Path, guide: dict, short: dict, index: int,
                        source: Path | None,
-                       slug: str, starts: list[float]) -> tuple[Path, Path]:
+                       slug: str, starts: list[float],
+                       scenes: list[Scene] | None = None) -> tuple[Path, Path]:
     """Everything the publishing checklist asks for, next to the video."""
     stage("Stage 7, publish pack and thumbnail")
 
@@ -2772,8 +3002,8 @@ def stage_publish_pack(final: Path, guide: dict, short: dict, index: int,
         say("  that is close to the 30MB chat limit, drop SHARE_BITRATE if it "
             "needs to go over chat")
 
-    thumb = OUTPUT / f"{slug}-short-{index}-COVER.jpg"
-    render_cover(final, short, guide, thumb, starts, source)
+    thumb = OUTPUT / f"{slug}-short-{index}-THUMBNAIL.jpg"
+    render_cover(final, short, guide, thumb, starts, source, scenes)
 
     titles = short.get("seo_titles") or [short.get("working_title", "")]
     cta = short.get("cta", {})
@@ -2792,9 +3022,17 @@ def stage_publish_pack(final: Path, guide: dict, short: dict, index: int,
         f"Video: {final.name}",
         f"Thumbnail: {thumb.name}",
         "",
-        "## SEO title, use the first unless you prefer another",
+        "Full titles, descriptions, chapters, tags and playlists come from the",
+        "remodel-king-publish-package skill (the publishing SOP). This pack is a draft.",
         "",
     ]
+    if short.get("youtube_title"):
+        sop = " ".join(str(short["youtube_title"]).split())
+        lines += ["## YouTube title (SOP)", "", f"{sop}  ({len(sop)} characters)", "",
+                  "## File name", "", sop.replace("|", "-") + ".mp4", ""]
+        if len(sop) > 100:
+            say(f"WARNING the Short title is {len(sop)} characters, the SOP cap is 100")
+    lines += ["## SEO title options", ""]
     lines += [f"{i}. {t}" for i, t in enumerate(titles, start=1)]
     lines += [
         "",
@@ -2819,6 +3057,13 @@ def stage_publish_pack(final: Path, guide: dict, short: dict, index: int,
     pack = OUTPUT / f"{slug}-short-{index}-publish.md"
     pack.write_text("\n".join(lines) + "\n", encoding="utf-8")
     say(f"publish pack: {pack.relative_to(REPO_ROOT)}")
+
+    # The copy-paste title and description, built and rule checked by its own script
+    from title_description import write_block
+    block, issues = write_block(guide, short, slug, index)
+    say(f"title and description: {block.relative_to(REPO_ROOT)}")
+    for issue in issues:
+        say(f"  FIX: {issue}")
     return pack, thumb
 
 
@@ -2979,7 +3224,7 @@ def main() -> None:
                                    slug, font_path, music, watermark, args.captions,
                                    args.location_audio, display_font, vo_master, sign_off)
     sheet = stage_contact_sheet(final, scenes, starts, work, slug, args.number, font_path)
-    pack, thumb = stage_publish_pack(final, guide, short, args.number, source, slug, starts)
+    pack, thumb = stage_publish_pack(final, guide, short, args.number, source, slug, starts, scenes)
 
     print("\nDone.")
     publish = OUTPUT / f"{slug}-short-{args.number}-PUBLISH.mp4"

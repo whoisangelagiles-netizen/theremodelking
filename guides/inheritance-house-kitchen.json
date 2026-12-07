@@ -1,0 +1,143 @@
+{
+ "channel": "The Remodel King",
+ "date": "December 2026",
+ "handle": "@theremodelking",
+ "prepared_for": "Editor / Content Team",
+ "episode": "A Professional Main Floor Remodel, The Inheritance House",
+ "work_id": "inheritance-house-kitchen",
+ "video_url": "https://www.youtube.com/watch?v=aBi6_eFsJ58",
+ "video_title": "The Biggest Island We've Ever Built | Kitchen Remodel Before & After | The Inheritance House",
+ "hashtags": [
+  "#kitchenremodel",
+  "#mainfloorremodel",
+  "#beforeandafter",
+  "#electricfireplace",
+  "#remodeling"
+ ],
+ "assessment": "Whole main floor remodel in a house the owners inherited from family. The wall between the kitchen and the old living room came out, the kitchen went to grey stained alder shaker cabinets with the biggest island Mike has built, the stone fireplace became marble slab with a linear electric insert, the family room addition got a buffet counter, and the railing was replaced. The homeowners had a baby girl during the job, so the railing guy built matching baby gates into the new railing. The long video leads on the island, so this Short leads on the baby gates.",
+ "avoid_ranges": [
+  {
+   "range": "4:44 - 16:18",
+   "reason": "demo, progress and install, no construction in Shorts"
+  },
+  {
+   "range": "19:05 - 19:10",
+   "reason": "Mike says the fireplace price"
+  },
+  {
+   "range": "21:06 - 22:31",
+   "reason": "photo slideshow, Project Statistics slides with the cost, and the outro card"
+  }
+ ],
+ "project_context": {
+  "summary": "The Inheritance House main floor: wall removed between kitchen and living room, grey alder kitchen with a huge island, 36 inch range with a GE Cafe microwave with extensions, marble slab electric fireplace, family room buffet, laminate through the main floor, new railing with built in baby gates.",
+  "segment_choice": "One Short, a reveal tour, opening on the baby gates.",
+  "publish_order": "Long video first, then this Short with the long video set as its Related video.",
+  "notes": [
+   "No cost anywhere.",
+   "No workers, no construction in progress."
+  ]
+ },
+ "shorts": [
+  {
+   "angle": "Reveal tour",
+   "working_title": "Baby Gates Built Into the Railing",
+   "youtube_title": "Baby Gates Built Into the Railing | Main Floor Before & After | The Inheritance House",
+   "source_range": "0:00 - 20:40",
+   "target_runtime": "56 seconds",
+   "primary_goal": "Open on the baby gates, tour the finished main floor, send viewers to the long video",
+   "seo_titles": [
+    "Baby Gates Built Into the Railing | Main Floor Before & After | The Inheritance House",
+    "They Had a Baby Mid Remodel | Main Floor Before & After | The Inheritance House",
+    "Railing With Built In Baby Gates | Kitchen Before & After | The Inheritance House"
+   ],
+   "cover_hook": "Baby gates built into the railing",
+   "voice_direction": "Warm and unhurried, a contractor showing a friend a house he is proud of. Smile on the baby line.",
+   "scenes": [
+    {
+     "number": 1,
+     "source": "18:28 - 18:33",
+     "vo": "They had a baby girl during this remodel, so we built baby gates into the railing.",
+     "caption": "Baby gates in the railing",
+     "notes": "the new railing and the matching gate",
+     "caption_zone": "hook"
+    },
+    {
+     "number": 2,
+     "source": "0:35 - 0:39",
+     "vo": "They inherited this house from family, and we redid the whole main floor.",
+     "caption": "A whole main floor remodel",
+     "notes": "old maple kitchen and fridge wall, before"
+    },
+    {
+     "number": 3,
+     "source": "0:41 - 0:45",
+     "vo": "This wall between the kitchen and the living room came out.",
+     "caption": "The wall came out",
+     "notes": "the wall before, Mike knocking on it"
+    },
+    {
+     "number": 4,
+     "source": "16:25 - 16:30",
+     "vo": "Now it's shaker cabinets in alder, with a gray stain.",
+     "caption": "Gray stained alder cabinets",
+     "notes": "finished kitchen",
+     "transition": "whoosh"
+    },
+    {
+     "number": 5,
+     "source": "17:52 - 17:56",
+     "vo": "This is the biggest island we've ever done, with drawers all down one side.",
+     "caption": "Our biggest island",
+     "notes": "the island and its drawers"
+    },
+    {
+     "number": 6,
+     "source": "16:40 - 16:44",
+     "vo": "A thirty six inch range, with a microwave that has extensions to fit over it.",
+     "caption": "Microwave made to fit a 36 inch range",
+     "notes": "range and microwave"
+    },
+    {
+     "number": 7,
+     "source": "18:42 - 18:47",
+     "vo": "The fireplace is covered in solid marble slabs, with an electric insert.",
+     "caption": "Solid marble slabs",
+     "notes": "fireplace wall"
+    },
+    {
+     "number": 8,
+     "source": "19:15 - 19:19",
+     "vo": "The heat comes out the top, so the glass stays safe for the baby.",
+     "caption": "Baby safe glass",
+     "notes": "fireplace close"
+    },
+    {
+     "number": 9,
+     "source": "19:44 - 19:48",
+     "vo": "And in the family room, a buffet counter for when the family comes over.",
+     "caption": "A buffet counter for family",
+     "notes": "buffet counter and pass through"
+    }
+   ],
+   "cta_source": "20:28 - 20:40",
+   "cta_crop": 0.5,
+   "cta_card_title": true,
+   "yt_title": "Baby Gates Built Into the Railing | Main Floor Before & After | The Inheritance House",
+   "yt_description": {
+    "hook": "They had a baby girl in the middle of this remodel, so the new railing got baby gates built right into it.",
+    "project": "The Inheritance House is a home the owners inherited from family. We remodeled the whole main floor and took out the wall between the kitchen and the old living room.",
+    "features": "Grey stained alder shaker cabinets, the biggest island we have ever built, a GE Cafe microwave with extensions over a 36 inch range, solid marble slabs on an electric fireplace, a buffet counter in the family room, and new railing with matching baby gates.",
+    "subject": "main floor"
+   },
+   "cta_frame": "tap the title",
+   "cta_vo": "Want to find out the project cost and watch the full transformation? Tap The Biggest Island We've Ever Built, at the bottom of your screen.",
+   "cta": {
+    "primary": "Want to find out the project cost & watch the full transformation? Tap the video title at the bottom of your screen.",
+    "linked_video": "The Biggest Island We've Ever Built | Kitchen Remodel Before & After | The Inheritance House",
+    "upload_note": "Set the long video as this Short's Related video so the title pill shows under it."
+   },
+   "fb_cta_crop": 0.5
+  }
+ ]
+}
