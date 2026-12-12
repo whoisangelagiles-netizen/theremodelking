@@ -1,0 +1,103 @@
+{
+  "slug": "east-bench-window",
+  "project": "East Bench House",
+  "scope": "Adding a Window",
+  "drive_folder": "local: D:/Angela/Remodel King/Wagner adding a window",
+  "body": "Premiere sequence 'East Bench House - Adding a Window', 1920x1080, 50 fps, the intro renders at 30",
+  "media_root": "D:/Angela/Remodel King/Wagner adding a window",
+  "lines": [
+    {
+      "vo": "We put a window in this upstairs shower, right where there wasn't one.",
+      "shots": [
+        {
+          "type": "wipe",
+          "before": {
+            "src": "Pre Demo & Pics/IMG-0870.mov",
+            "at": "1:40.0"
+          },
+          "after": {
+            "src": "Final Video & Pics/MP-0899.mov",
+            "at": "0:00.5"
+          },
+          "weight": 1.6,
+          "notes": "same shower wall, bare studs and insulation against the tiled wall with the new window, Mike at the side in both"
+        },
+        {
+          "type": "split",
+          "before": {
+            "src": "Pre Demo & Pics/IMG-0870.mov",
+            "at": "2:58.0"
+          },
+          "after": {
+            "src": "Progress Video/IMG-0880.mov",
+            "at": "0:01.0"
+          },
+          "before_focus": [
+            0.35,
+            0.5
+          ],
+          "after_focus": [
+            0.32,
+            0.5
+          ],
+          "weight": 1.2,
+          "notes": "outside, the blank stucco between the upper window and the jog, against the new window in that spot"
+        }
+      ]
+    },
+    {
+      "vo": "We framed in a header, cut out the stucco, and flashed it so it won't leak.",
+      "shots": [
+        {
+          "type": "clip",
+          "media": {
+            "src": "Pre Demo & Pics/IMG-0875.mov",
+            "at": "2:10.0"
+          },
+          "weight": 1.0,
+          "notes": "the new 2x10 header, Mike's hand on it"
+        },
+        {
+          "type": "clip",
+          "media": {
+            "src": "Progress Video/IMG-0876.mov",
+            "at": "0:03.0"
+          },
+          "weight": 1.0,
+          "notes": "the opening cut through, daylight through the hole"
+        },
+        {
+          "type": "clip",
+          "media": {
+            "src": "Progress Video/IMG-0879.mov",
+            "at": "0:09.0"
+          },
+          "weight": 1.0,
+          "notes": "outside, the opening wrapped in flashing tape, Mike behind it"
+        }
+      ]
+    },
+    {
+      "vo": "Stick around, and I'll tell you what it cost and how long it took.",
+      "card": {
+        "title": [
+          "WHAT IT COST",
+          "HOW LONG IT TOOK"
+        ],
+        "kicker": "STAY TO THE END",
+        "delay": 1.2
+      },
+      "shots": [
+        {
+          "type": "clip",
+          "media": {
+            "src": "Final Video & Pics/MP-0899.mov",
+            "at": "0:01.0"
+          },
+          "weight": 1.0,
+          "notes": "finished shower and window under the tease card"
+        }
+      ]
+    }
+  ]
+}
