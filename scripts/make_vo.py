@@ -56,6 +56,34 @@ def write_srt(phrases: list[dict], destination: Path) -> None:
     destination.write_text("\n".join(blocks), encoding="utf-8")
 
 
+# The approved East Bench intro read: 43 words in 12.4 s. Mike's pace on the
+# walkthroughs sits about here, so it is the yardstick for every take.
+REFERENCE_WORDS = 43
+REFERENCE_SECONDS = 12.4
+REFERENCE_PACE = REFERENCE_WORDS / REFERENCE_SECONDS   # about 3.5 words a second
+PACE_TOLERANCE = 0.07                                   # within 7% reads the same
+
+
+def pace_check(words: int, seconds: float, speed: float) -> float:
+    """Say how this take's pace compares with the reference read and, when it
+    drags or rushes, the speed that brings it back. Returns the ratio."""
+    if words == 0 or seconds <= 0:
+        return 1.0
+    pace = words / seconds
+    ratio = pace / REFERENCE_PACE
+    bs.say(f"pace {pace:.2f} words/s, reference {REFERENCE_PACE:.2f} "
+           f"({ratio * 100:.0f}% of the reference)")
+    if abs(ratio - 1.0) <= PACE_TOLERANCE:
+        bs.say("pace OK, matches the reference read")
+        return ratio
+    # speed scales the delivery roughly linearly, so divide out the gap
+    suggested = min(1.2, max(0.7, round(speed / ratio, 2)))
+    verdict = "SLUGGISH" if ratio < 1 else "RUSHED"
+    bs.say(f"{verdict}: rerun with --speed {suggested} --revoice "
+           f"(or trim words if it is rushed). One retake, then report.")
+    return ratio
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -66,6 +94,9 @@ def main() -> None:
     parser.add_argument("--stability", type=float, default=bs.VOICE_STABILITY)
     parser.add_argument("--style", type=float, default=bs.VOICE_STYLE)
     parser.add_argument("--similarity", type=float, default=bs.VOICE_SIMILARITY)
+    parser.add_argument("--speed", type=float, default=bs.VOICE_SPEED,
+                        help="ElevenLabs pace, 0.7 to 1.2, 1.0 natural. Use the value the "
+                             "pace check suggests, not a guess")
     args = parser.parse_args()
 
     if args.file:
@@ -86,6 +117,8 @@ def main() -> None:
                "in the environment or a .env at the repo root. Never commit them.")
 
     settings = {"stability": args.stability, "style": args.style, "similarity": args.similarity}
+    if abs(args.speed - 1.0) > 1e-6:
+        settings["speed"] = args.speed
     voiced = bs.respell_for_voice(script)
     key = hashlib.sha1(json.dumps([voiced, settings, voice_id], sort_keys=True)
                        .encode()).hexdigest()[:10]
@@ -113,6 +146,7 @@ def main() -> None:
 
     seconds = phrases[-1]["end"] if phrases else 0.0
     bs.say(f"done, about {seconds:.1f}s")
+    pace_check(len(script.split()), seconds, args.speed)
     for path in (wav, srt, mp3):
         bs.say(str(path.relative_to(bs.REPO_ROOT)))
 

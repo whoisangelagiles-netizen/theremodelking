@@ -142,6 +142,10 @@ ELEVEN_DEFAULT_MODEL = "eleven_multilingual_v2"
 VOICE_STABILITY = 0.24
 VOICE_STYLE = 0.85
 VOICE_SIMILARITY = 0.80
+# Pace. ElevenLabs takes 0.7 to 1.2, 1.0 is the voice's natural rate. Left at
+# 1.0 so every build keeps its read; make_vo.py measures the pace of each take
+# against the reference read and says what speed to use when one drags.
+VOICE_SPEED = 1.0
 
 
 # --------------------------------------------------------------------------
@@ -968,6 +972,12 @@ def eleven_tts(text: str, previous_text: str, next_text: str, api_key: str,
                            "style": settings["style"],
                            "use_speaker_boost": True},
     }
+    speed = float(settings.get("speed", VOICE_SPEED))
+    if not 0.7 <= speed <= 1.2:
+        die(f"voice speed {speed} is outside what ElevenLabs accepts, 0.7 to 1.2")
+    if abs(speed - 1.0) > 1e-6:
+        # only sent when set, so cached takes made without it stay valid
+        body["voice_settings"]["speed"] = speed
     if previous_text:
         body["previous_text"] = previous_text
     if next_text:
