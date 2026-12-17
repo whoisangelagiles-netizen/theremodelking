@@ -116,7 +116,62 @@ rebuild until it is clean.
 `impact`, `whoosh` and `music` in `assets/` are picked up when present, the
 whoosh lands on each wipe.
 
-## Step 6: hand off
+## The house intro (always)
+
+The reference is the Angle House intro (`D:\Angela\Remodel King\Wagner\angle-house-intro.mp4`,
+14.1 s). Every long video intro follows its order, in its look:
+
+1. **Wipe**, about 3 s: the before at full frame, the after wipes in from the
+   right. The SAME wall or room from the same angle, Mike in both if possible.
+2. **Split**, about 1.5 s: a second before and after pair side by side, often
+   the outside view.
+3. **Work clips**, about 6 s: two or three moments of the build the read names
+   (framing, the cut, flashing...).
+4. **Tease card**, the last 3 to 4 s: "WHAT IT COST / HOW LONG IT TOOK / STAY
+   TO THE END" over blurred reveal footage.
+
+Captions, BEFORE and AFTER plates and the logo corner come from the build, do
+not restyle them. Local footage works: set `media_root` to the absolute folder
+(`D:/Angela/Remodel King/[Project]`) instead of downloading from Drive.
+
+## Step 6: Mike's voice
+
+The read under the intro is ALWAYS rendered with the `mike-voice` skill,
+`scripts/make_vo.py`, never a connector or a direct ElevenLabs call:
+
+```bash
+python scripts/make_vo.py [slug]-intro --file vo.txt
+```
+
+The intro build uses the same recipe, so `build_intro.py` and `make_vo.py`
+reads match. When the user says the voice sounds AI or flat, change ONLY the
+audio: render a new take with make_vo.py and swap it under the approved
+picture. Never rebuild or retime the picture for a voice change, captions stay
+within a frame or two of a new read of the same text. If it really drifts,
+report the drift and ask first.
+
+## Step 7: into Premiere
+
+The intro goes in front of the body in the episode's Premiere sequence:
+
+- **V1, 0:00**: the intro PICTURE only (`ffmpeg -i [slug]-intro.mp4 -an -c:v copy
+  [slug]-intro-picture.mp4`), inserted with `add_to_timeline` at 0, scope
+  `sync_locked`, so the whole body, overlays, transitions and music move
+  together. Make a `create_sequence_checkpoint` first.
+- **A2, at the LEAD (1.0 s if the build used it)**: `output/[slug]-intro-vo.wav`
+  on its own track. No stretch, no effects. Match its loudness to Mike's
+  dialogue in the body (measure both with `ebur128`) with clip gain only.
+- No transition between intro and body, the build holds after the last word so
+  the hard cut lands clean.
+- Verify: every V2 overlay, transition and A1 clip moved by exactly the intro
+  length, A/V pairs at delta 0, no new gaps. Save only when the user says so.
+
+Replacing an intro later: ripple tools refuse once the body has transitions.
+Build the new intro to EXACTLY the old length (`LEAD` / `TAIL` in
+`build_intro.py`), remove the old clip without ripple, `overwrite_clip` the new
+one at 0 and `trim_clip` its out to the old end if it lands a frame short.
+
+## Step 8: hand off
 
 Send `output/[slug]-intro.mp4` with SendUserFile. `output/` is gitignored and the
 container is reclaimed, a path is not a deliverable. Commit the spec.
