@@ -56,6 +56,9 @@ def write_srt(phrases: list[dict], destination: Path) -> None:
     destination.write_text("\n".join(blocks), encoding="utf-8")
 
 
+# Both numbers are measured the same way: the end of the last caption card,
+# which runs SUB_TAIL past the last word, not the wav length (the wav stops at
+# the last word, about 0.3 s sooner). Keep it that way or the yardstick moves.
 # The approved East Bench intro read: 43 words in 12.4 s. Mike's pace on the
 # walkthroughs sits about here, so it is the yardstick for every take.
 REFERENCE_WORDS = 43
